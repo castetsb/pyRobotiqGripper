@@ -108,10 +108,16 @@ def _decode_firmware_version(raw: bytes) -> str:
 
 
 def _decode_serial_number(raw: bytes) -> str:
-    """Decode register 510: up to 4 ASCII letters and a 32-bit number."""
+    """Decode register 510: up to 4 ASCII letters and a 32-bit number.
+
+    The number is sent low register first, each register high byte first. It
+    is written with at least 5 digits (e.g. ``C-00123``).
+    """
     letters = raw[:4].rstrip(b"\0").decode("ascii", errors="replace")
-    number = int.from_bytes(raw[4:8], "little")
-    return f"{letters}-{number}"
+    low = int.from_bytes(raw[4:6], "big")
+    high = int.from_bytes(raw[6:8], "big")
+    number = (high << 16) | low
+    return f"{letters}-{number:05}"
 
 
 def probe_port(port: str,
